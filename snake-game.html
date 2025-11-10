@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI智能贪吃蛇</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeIn 0.8s ease-in;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select, button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select {
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            min-width: 120px;
+        }
+
+        button {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.active {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .canvas-wrapper {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        canvas {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            background: #2a2a2a;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+        }
+
+        .info-item {
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #ffd93d;
+        }
+
+        .game-status {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.1em;
+            min-height: 30px;
+        }
+
+        .game-over {
+            color: #ff6b6b;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .mode-indicator {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 10px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .mode-ai {
+            background: linear-gradient(45deg, #00d2ff, #3a7bd5);
+        }
+
+        .mode-player {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8em; }
+            .controls { gap: 10px; }
+            .game-container { padding: 15px; }
+            button, select { font-size: 12px; padding: 8px 15px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🐍 AI智能贪吃蛇 <span id="modeIndicator" class="mode-indicator mode-ai">AI模式</span></h1>
+        <p>具有自主意识的智能贪吃蛇，能够自动避障寻找食物</p>
+    </header>
+
+    <main class="game-container">
+        <section class="controls">
+            <div class="control-group">
+                <label for="gridSize">画布尺寸</label>
+                <select id="gridSize">
+                    <option value="16">16 x 16</option>
+                    <option value="24" selected>24 x 24</option>
+                    <option value="32">32 x 32</option>
+                    <option value="48">48 x 48</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="gameSpeed">游戏速度</label>
+                <select id="gameSpeed">
+                    <option value="150">慢速</option>
+                    <option value="100" selected>中速</option>
+                    <option value="50">快速</option>
+                    <option value="30">极速</option>
+                </select>
+            </div>
+
+            <button id="startBtn">开始游戏</button>
+            <button id="pauseBtn">暂停</button>
+            <button id="resetBtn">重置</button>
+            <button id="modeBtn">切换模式</button>
+        </section>
+
+        <section class="canvas-wrapper">
+            <canvas id="gameCanvas"></canvas>
+        </section>
+
+        <section class="game-info">
+            <div class="info-item">
+                <div class="info-label">得分</div>
+                <div class="info-value" id="score">0</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">最高分</div>
+                <div class="info-value" id="highScore">0</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">长度</div>
+                <div class="info-value" id="length">3</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">游戏时间</div>
+                <div class="info-value" id="gameTime">00:00</div>
+            </div>
+        </section>
+
+        <div class="game-status" id="gameStatus"></div>
+
+        <section class="instructions">
+            <strong>操作说明：</strong><br>
+            🎮 玩家模式：使用方向键 ↑↓←→ 或 WASD 控制蛇的移动<br>
+            🤖 AI模式：智能AI自动控制，蛇会自主寻找食物并避开障碍<br>
+            🎯 目标：控制蛇吃掉红色食物，避免撞墙和撞到自己
+        </section>
+    </main>
+
+    <script>
+        class AISnakeGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.gridSize = 24;
+                this.cellSize = 20;
+                this.snake = [];
+                this.direction = { x: 1, y: 0 };
+                this.nextDirection = { x: 1, y: 0 };
+                this.food = {};
+                this.score = 0;
+                this.highScore = localStorage.getItem('snakeHighScore') || 0;
+                this.gameRunning = false;
+                this.gamePaused = false;
+                this.gameSpeed = 100;
+                this.gameLoop = null;
+                this.gameTime = 0;
+                this.gameTimer = null;
+                this.isAIMode = true;
+
+                this.colors = {
+                    snake: {
+                        head: '#000000',
+                        body: '#000000',
+                        body2: '#FFFFFF'
+                    },
+                    food: '#FF6B6B',
+                    grid: 'rgba(255, 255, 255, 0.1)',
+                    background: '#2a2a2a'
+                };
+
+                this.init();
+            }
+
+            init() {
+                this.setupCanvas();
+                this.setupEventListeners();
+                this.updateHighScore();
+                this.updateModeIndicator();
+            }
+
+            setupCanvas() {
+                this.canvas.width = this.gridSize * this.cellSize;
+                this.canvas.height = this.gridSize * this.cellSize;
+            }
+
+            setupEventListeners() {
+                document.getElementById('startBtn').addEventListener('click', () => this.startGame());
+                document.getElementById('pauseBtn').addEventListener('click', () => this.togglePause());
+                document.getElementById('resetBtn').addEventListener('click', () => this.resetGame());
+                document.getElementById('modeBtn').addEventListener('click', () => this.toggleMode());
+
+                document.getElementById('gridSize').addEventListener('change', (e) => {
+                    this.gridSize = parseInt(e.target.value);
+                    this.setupCanvas();
+                    if (!this.gameRunning) {
+                        this.resetGame();
+                    }
+                });
+
+                document.getElementById('gameSpeed').addEventListener('change', (e) => {
+                    this.gameSpeed = parseInt(e.target.value);
+                    if (this.gameRunning && !this.gamePaused) {
+                        this.stopGameLoop();
+                        this.startGameLoop();
+                    }
+                });
+
+                document.addEventListener('keydown', (e) => this.handleKeyPress(e));
+            }
+
+            handleKeyPress(e) {
+                if (!this.gameRunning || this.gamePaused || this.isAIMode) return;
+
+                const keyMap = {
+                    'ArrowUp': { x: 0, y: -1 },
+                    'ArrowDown': { x: 0, y: 1 },
+                    'ArrowLeft': { x: -1, y: 0 },
+                    'ArrowRight': { x: 1, y: 0 },
+                    'w': { x: 0, y: -1 },
+                    's': { x: 0, y: 1 },
+                    'a': { x: -1, y: 0 },
+                    'd': { x: 1, y: 0 }
+                };
+
+                const newDirection = keyMap[e.key.toLowerCase()];
+                if (newDirection) {
+                    e.preventDefault();
+                    // 防止蛇直接反向移动
+                    if (this.snake.length > 1) {
+                        if (newDirection.x !== -this.direction.x || newDirection.y !== -this.direction.y) {
+                            this.nextDirection = newDirection;
+                        }
+                    } else {
+                        this.nextDirection = newDirection;
+                    }
+                }
+            }
+
+            toggleMode() {
+                this.isAIMode = !this.isAIMode;
+                this.updateModeIndicator();
+                const modeText = this.isAIMode ? 'AI模式' : '玩家模式';
+                document.getElementById('gameStatus').innerHTML = `<span style="color: #4CAF50;">已切换到${modeText}</span>`;
+            }
+
+            updateModeIndicator() {
+                const indicator = document.getElementById('modeIndicator');
+                if (this.isAIMode) {
+                    indicator.textContent = 'AI模式';
+                    indicator.className = 'mode-indicator mode-ai';
+                } else {
+                    indicator.textContent = '玩家模式';
+                    indicator.className = 'mode-indicator mode-player';
+                }
+            }
+
+            startGame() {
+                if (this.gameRunning) return;
+
+                this.resetGame();
+                this.gameRunning = true;
+                this.gamePaused = false;
+                this.startGameLoop();
+                this.startGameTimer();
+                document.getElementById('gameStatus').textContent = '';
+            }
+
+            togglePause() {
+                if (!this.gameRunning) return;
+
+                this.gamePaused = !this.gamePaused;
+                if (this.gamePaused) {
+                    this.stopGameLoop();
+                    this.stopGameTimer();
+                    document.getElementById('gameStatus').innerHTML = '<span style="color: #FFD93D;">游戏暂停</span>';
+                } else {
+                    this.startGameLoop();
+                    this.startGameTimer();
+                    document.getElementById('gameStatus').textContent = '';
+                }
+            }
+
+            resetGame() {
+                this.stopGameLoop();
+                this.stopGameTimer();
+
+                this.snake = [
+                    { x: Math.floor(this.gridSize / 2), y: Math.floor(this.gridSize / 2) },
+                    { x: Math.floor(this.gridSize / 2) - 1, y: Math.floor(this.gridSize / 2) },
+                    { x: Math.floor(this.gridSize / 2) - 2, y: Math.floor(this.gridSize / 2) }
+                ];
+                this.direction = { x: 1, y: 0 };
+                this.nextDirection = { x: 1, y: 0 };
+                this.score = 0;
+                this.gameTime = 0;
+                this.gameRunning = false;
+                this.gamePaused = false;
+
+                this.generateFood();
+                this.updateScore();
+                this.updateLength();
+                this.updateGameTime();
+                this.draw();
+            }
+
+            startGameLoop() {
+                this.gameLoop = setInterval(() => {
+                    this.update();
+                    this.draw();
+                }, this.gameSpeed);
+            }
+
+            stopGameLoop() {
+                if (this.gameLoop) {
+                    clearInterval(this.gameLoop);
+                    this.gameLoop = null;
+                }
+            }
+
+            startGameTimer() {
+                this.gameTimer = setInterval(() => {
+                    this.gameTime++;
+                    this.updateGameTime();
+                }, 1000);
+            }
+
+            stopGameTimer() {
+                if (this.gameTimer) {
+                    clearInterval(this.gameTimer);
+                    this.gameTimer = null;
+                }
+            }
+
+            update() {
+                if (this.isAIMode) {
+                    this.calculateAIMove();
+                }
+
+                this.direction = { ...this.nextDirection };
+
+                const head = { ...this.snake[0] };
+                head.x += this.direction.x;
+                head.y += this.direction.y;
+
+                // 检查碰撞
+                if (this.checkCollision(head)) {
+                    this.gameOver();
+                    return;
+                }
+
+                this.snake.unshift(head);
+
+                // 检查是否吃到食物
+                if (head.x === this.food.x && head.y === this.food.y) {
+                    this.score += 10;
+                    this.updateScore();
+                    this.updateLength();
+                    this.generateFood();
+                } else {
+                    this.snake.pop();
+                }
+            }
+
+            calculateAIMove() {
+                const head = this.snake[0];
+                const possibleMoves = [
+                    { x: 0, y: -1 }, // 上
+                    { x: 0, y: 1 },  // 下
+                    { x: -1, y: 0 }, // 左
+                    { x: 1, y: 0 }   // 右
+                ];
+
+                // 过滤掉会导致碰撞的移动
+                const safeMoves = possibleMoves.filter(move => {
+                    // 防止反向移动
+                    if (this.snake.length > 1 &&
+                        (move.x === -this.direction.x && move.y === -this.direction.y)) {
+                        return false;
+                    }
+
+                    const newHead = {
+                        x: head.x + move.x,
+                        y: head.y + move.y
+                    };
+
+                    return !this.checkCollision(newHead);
+                });
+
+                if (safeMoves.length === 0) {
+                    return; // 无路可走，游戏结束
+                }
+
+                // 使用BFS寻找最短路径
+                const pathToFood = this.findShortestPath(head, this.food);
+
+                if (pathToFood && pathToFood.length > 1) {
+                    // 找到路径，按照路径的第一步移动
+                    const nextStep = pathToFood[1];
+                    const moveDirection = {
+                        x: nextStep.x - head.x,
+                        y: nextStep.y - head.y
+                    };
+                    this.nextDirection = moveDirection;
+                } else {
+                    // 找不到路径，使用安全策略
+                    this.useSafetyStrategy(safeMoves, head);
+                }
+            }
+
+            findShortestPath(start, target) {
+                // BFS算法寻找最短路径
+                const queue = [start];
+                const visited = new Set();
+                const parent = new Map();
+                const directions = [
+                    { x: 0, y: -1 }, // 上
+                    { x: 0, y: 1 },  // 下
+                    { x: -1, y: 0 }, // 左
+                    { x: 1, y: 0 }   // 右
+                ];
+
+                visited.add(`${start.x},${start.y}`);
+
+                while (queue.length > 0) {
+                    const current = queue.shift();
+
+                    if (current.x === target.x && current.y === target.y) {
+                        // 找到目标，重建路径
+                        return this.reconstructPath(parent, start, target);
+                    }
+
+                    for (const dir of directions) {
+                        const next = {
+                            x: current.x + dir.x,
+                            y: current.y + dir.y
+                        };
+
+                        const key = `${next.x},${next.y}`;
+
+                        if (!visited.has(key) && !this.checkCollision(next)) {
+                            visited.add(key);
+                            parent.set(key, current);
+                            queue.push(next);
+                        }
+                    }
+                }
+
+                return null; // 找不到路径
+            }
+
+            reconstructPath(parent, start, target) {
+                const path = [];
+                let current = target;
+
+                while (current && (current.x !== start.x || current.y !== start.y)) {
+                    path.unshift(current);
+                    const key = `${current.x},${current.y}`;
+                    current = parent.get(key);
+                }
+
+                path.unshift(start);
+                return path;
+            }
+
+            useSafetyStrategy(safeMoves, head) {
+                // 当找不到到食物的路径时，使用安全策略
+                let bestMove = safeMoves[0];
+                let maxSafety = -Infinity;
+
+                for (const move of safeMoves) {
+                    const newHead = {
+                        x: head.x + move.x,
+                        y: head.y + move.y
+                    };
+
+                    // 计算该位置的安全性
+                    const safety = this.calculateAreaAccessibility(newHead);
+
+                    if (safety > maxSafety) {
+                        maxSafety = safety;
+                        bestMove = move;
+                    }
+                }
+
+                this.nextDirection = bestMove;
+            }
+
+            calculateAreaAccessibility(position) {
+                // 计算从某个位置可以到达的空格数量
+                const visited = new Set();
+                const queue = [position];
+                let accessibleCount = 0;
+                const directions = [
+                    { x: 0, y: -1 }, // 上
+                    { x: 0, y: 1 },  // 下
+                    { x: -1, y: 0 }, // 左
+                    { x: 1, y: 0 }   // 右
+                ];
+
+                visited.add(`${position.x},${position.y}`);
+
+                while (queue.length > 0 && accessibleCount < 50) { // 限制搜索范围以提高性能
+                    const current = queue.shift();
+                    accessibleCount++;
+
+                    for (const dir of directions) {
+                        const next = {
+                            x: current.x + dir.x,
+                            y: current.y + dir.y
+                        };
+
+                        const key = `${next.x},${next.y}`;
+
+                        if (!visited.has(key) && !this.checkCollision(next)) {
+                            visited.add(key);
+                            queue.push(next);
+                        }
+                    }
+                }
+
+                return accessibleCount;
+            }
+
+  
+            checkCollision(position) {
+                // 检查墙壁碰撞
+                if (position.x < 0 || position.x >= this.gridSize ||
+                    position.y < 0 || position.y >= this.gridSize) {
+                    return true;
+                }
+
+                // 检查自身碰撞
+                for (let i = 0; i < this.snake.length; i++) {
+                    if (position.x === this.snake[i].x && position.y === this.snake[i].y) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            generateFood() {
+                do {
+                    this.food = {
+                        x: Math.floor(Math.random() * this.gridSize),
+                        y: Math.floor(Math.random() * this.gridSize)
+                    };
+                } while (this.snake.some(segment => segment.x === this.food.x && segment.y === this.food.y));
+            }
+
+            draw() {
+                // 清空画布
+                this.ctx.fillStyle = this.colors.background;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // 绘制网格
+                this.ctx.strokeStyle = this.colors.grid;
+                this.ctx.lineWidth = 1;
+                for (let i = 0; i <= this.gridSize; i++) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(i * this.cellSize, 0);
+                    this.ctx.lineTo(i * this.cellSize, this.canvas.height);
+                    this.ctx.stroke();
+
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, i * this.cellSize);
+                    this.ctx.lineTo(this.canvas.width, i * this.cellSize);
+                    this.ctx.stroke();
+                }
+
+                // 绘制蛇
+                this.snake.forEach((segment, index) => {
+                    const x = segment.x * this.cellSize;
+                    const y = segment.y * this.cellSize;
+                    const padding = 2;
+
+                    if (index === 0) {
+                        // 蛇头 - 彩虹渐变效果
+                        const gradient = this.ctx.createLinearGradient(x + padding, y + padding, x + this.cellSize - padding, y + this.cellSize - padding);
+                        gradient.addColorStop(0, '#FF0000'); // 红色
+                        gradient.addColorStop(0.17, '#FF7F00'); // 橙色
+                        gradient.addColorStop(0.33, '#FFFF00'); // 黄色
+                        gradient.addColorStop(0.5, '#00FF00'); // 绿色
+                        gradient.addColorStop(0.67, '#0000FF'); // 蓝色
+                        gradient.addColorStop(0.83, '#4B0082'); // 靛色
+                        gradient.addColorStop(1, '#9400D3'); // 紫色
+
+                        this.ctx.fillStyle = gradient;
+                        this.ctx.fillRect(x + padding, y + padding, this.cellSize - padding * 2, this.cellSize - padding * 2);
+
+                        // 白色边框
+                        this.ctx.strokeStyle = '#FFFFFF';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.strokeRect(x + padding, y + padding, this.cellSize - padding * 2, this.cellSize - padding * 2);
+
+                        // 绘制彩虹眼睛
+                        const eyeSize = 3;
+                        const eyePadding = 5;
+                        const eyeColors = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#0000FF', '#4B0082', '#9400D3'];
+                        const eyeColor = eyeColors[Math.floor((Date.now() / 100) % eyeColors.length)];
+
+                        this.ctx.fillStyle = eyeColor;
+
+                        if (this.direction.x === 1) { // 向右
+                            this.ctx.fillRect(x + this.cellSize - eyePadding, y + eyePadding, eyeSize, eyeSize);
+                            this.ctx.fillRect(x + this.cellSize - eyePadding, y + this.cellSize - eyePadding - eyeSize, eyeSize, eyeSize);
+                        } else if (this.direction.x === -1) { // 向左
+                            this.ctx.fillRect(x + eyePadding - eyeSize, y + eyePadding, eyeSize, eyeSize);
+                            this.ctx.fillRect(x + eyePadding - eyeSize, y + this.cellSize - eyePadding - eyeSize, eyeSize, eyeSize);
+                        } else if (this.direction.y === -1) { // 向上
+                            this.ctx.fillRect(x + eyePadding, y + eyePadding - eyeSize, eyeSize, eyeSize);
+                            this.ctx.fillRect(x + this.cellSize - eyePadding - eyeSize, y + eyePadding - eyeSize, eyeSize, eyeSize);
+                        } else { // 向下或静止
+                            this.ctx.fillRect(x + eyePadding, y + this.cellSize - eyePadding, eyeSize, eyeSize);
+                            this.ctx.fillRect(x + this.cellSize - eyePadding - eyeSize, y + this.cellSize - eyePadding, eyeSize, eyeSize);
+                        }
+                    } else {
+                        // 蛇身 - 彩虹色渐变效果
+                        const rainbowColors = [
+                            '#FF0000', // 红色
+                            '#FF7F00', // 橙色
+                            '#FFFF00', // 黄色
+                            '#00FF00', // 绿色
+                            '#0000FF', // 蓝色
+                            '#4B0082', // 靛色
+                            '#9400D3'  // 紫色
+                        ];
+
+                        // 根据蛇身位置计算彩虹色
+                        const colorIndex = (index - 1) % rainbowColors.length;
+                        const nextColorIndex = colorIndex % rainbowColors.length;
+
+                        // 创建渐变效果
+                        const gradient = this.ctx.createLinearGradient(x + padding, y + padding, x + this.cellSize - padding, y + this.cellSize - padding);
+                        gradient.addColorStop(0, rainbowColors[colorIndex]);
+                        gradient.addColorStop(1, rainbowColors[nextColorIndex]);
+
+                        this.ctx.fillStyle = gradient;
+                        this.ctx.fillRect(x + padding, y + padding, this.cellSize - padding * 2, this.cellSize - padding * 2);
+
+                        // 添加白色发光边框
+                        this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+                        this.ctx.lineWidth = 1;
+                        this.ctx.strokeRect(x + padding, y + padding, this.cellSize - padding * 2, this.cellSize - padding * 2);
+
+                        // 添加内部高光效果
+                        const highlightGradient = this.ctx.createRadialGradient(
+                            x + this.cellSize / 2, y + this.cellSize / 2, 0,
+                            x + this.cellSize / 2, y + this.cellSize / 2, this.cellSize / 2 - padding
+                        );
+                        highlightGradient.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
+                        highlightGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                        this.ctx.fillStyle = highlightGradient;
+                        this.ctx.fillRect(x + padding, y + padding, this.cellSize - padding * 2, this.cellSize - padding * 2);
+                    }
+                });
+
+                // 绘制食物 - 苹果样式
+                const foodX = this.food.x * this.cellSize;
+                const foodY = this.food.y * this.cellSize;
+                const centerX = foodX + this.cellSize / 2;
+                const centerY = foodY + this.cellSize / 2;
+                const radius = this.cellSize / 2 - 3;
+
+                // 苹果主体
+                this.ctx.fillStyle = this.colors.food;
+                this.ctx.beginPath();
+                this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // 苹果高光
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                this.ctx.beginPath();
+                this.ctx.arc(centerX - radius / 3, centerY - radius / 3, radius / 3, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // 苹果叶子
+                this.ctx.fillStyle = '#4CAF50';
+                this.ctx.beginPath();
+                this.ctx.ellipse(centerX + radius / 2, centerY - radius, radius / 4, radius / 6, Math.PI / 4, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+
+            gameOver() {
+                this.stopGameLoop();
+                this.stopGameTimer();
+                this.gameRunning = false;
+
+                if (this.score > this.highScore) {
+                    this.highScore = this.score;
+                    localStorage.setItem('snakeHighScore', this.highScore);
+                    this.updateHighScore();
+                    document.getElementById('gameStatus').innerHTML =
+                        `<span class="game-over">游戏结束！新纪录！🎉 得分：${this.score}</span>`;
+                } else {
+                    document.getElementById('gameStatus').innerHTML =
+                        `<span class="game-over">游戏结束！得分：${this.score}</span>`;
+                }
+            }
+
+            updateScore() {
+                document.getElementById('score').textContent = this.score;
+            }
+
+            updateHighScore() {
+                document.getElementById('highScore').textContent = this.highScore;
+            }
+
+            updateLength() {
+                document.getElementById('length').textContent = this.snake.length;
+            }
+
+            updateGameTime() {
+                const minutes = Math.floor(this.gameTime / 60);
+                const seconds = this.gameTime % 60;
+                document.getElementById('gameTime').textContent =
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // 初始化游戏
+        const game = new AISnakeGame();
+        game.resetGame();
+    </script>
+</body>
+</html>
